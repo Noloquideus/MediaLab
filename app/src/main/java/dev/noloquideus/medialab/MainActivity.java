@@ -1,7 +1,6 @@
 package dev.noloquideus.medialab;
 
 import android.app.Activity;
-import android.content.ContentResolver;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Color;
@@ -16,7 +15,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -50,8 +48,9 @@ public class MainActivity extends Activity {
     private final ArrayList<Uri> selected = new ArrayList<>();
     private String tool;
     private LinearLayout root;
-    private TextView selectedLabel, status;
+    private TextView selectedLabel, status, formatHint;
     private Spinner formatSpinner;
+    private Typeface dotFont;
     private EditText startField, endField, widthField;
     private Button runButton;
     private File pendingFile;
@@ -62,6 +61,8 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(0);
+        dotFont = new Typeface.Builder(getAssets(), "Doto.ttf")
+            .setFontVariationSettings("'ROND' 100, 'wght' 600").build();
         showHome();
     }
 
@@ -76,6 +77,11 @@ public class MainActivity extends Activity {
         TextView t = new TextView(this);
         t.setText(value); t.setTextSize(size); t.setTextColor(color);
         if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return t;
+    }
+    private TextView heading(String value, int size, int color) {
+        TextView t = text(value, size, color, false);
+        t.setTypeface(dotFont);
         return t;
     }
     private void screen() {
@@ -94,70 +100,69 @@ public class MainActivity extends Activity {
     }
     private void showHome() {
         tool = null; selected.clear(); screen();
-        TextView micro = text("M E D I A  /  L A B", 11, RED, true);
-        root.addView(micro);
-        gap(24);
-        LinearLayout hero = new LinearLayout(this);
-        hero.setOrientation(LinearLayout.VERTICAL); hero.setPadding(dp(18), dp(22), dp(18), dp(20));
-        hero.setBackground(box(PANEL, Color.rgb(61, 61, 61), 18));
-        root.addView(hero, full(0));
+        gap(16);
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.HORIZONTAL);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        root.addView(brand);
+        TextView title = heading("MEDIALAB", 36, WHITE);
+        brand.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         ImageView logo = new ImageView(this);
-        logo.setImageResource(dev.noloquideus.medialab.R.mipmap.ic_launcher);
+        logo.setImageResource(R.mipmap.ic_launcher);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        hero.addView(logo, new LinearLayout.LayoutParams(dp(54), dp(54)));
-        TextView title = text("Media Lab.", 29, WHITE, true);
-        LinearLayout.LayoutParams tp = full(16); hero.addView(title, tp);
-        TextView sub = text("ALL-IN-ONE MEDIA TOOLKIT", 11, MUTED, false);
-        hero.addView(sub, full(3));
-        GridLayout grid = new GridLayout(this);
-        grid.setColumnCount(3);
-        hero.addView(grid, full(14));
+        brand.addView(logo, new LinearLayout.LayoutParams(dp(28), dp(28)));
+        TextView sub = heading("MEDIA TOOLS", 16, MUTED);
+        sub.setLetterSpacing(0.18f);
+        root.addView(sub, full(0));
+        gap(36);
         for (int i = 0; i < TOOLS.length; i++) {
             final String name = TOOLS[i];
             LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setGravity(Gravity.CENTER);
-            card.setBackground(box(PANEL, Color.rgb(65,65,65), 12));
-            GridLayout.LayoutParams gp = new GridLayout.LayoutParams();
-            gp.width = 0; gp.height = dp(86); gp.columnSpec = GridLayout.spec(i % 3, 1f);
-            gp.rowSpec = GridLayout.spec(i / 3); gp.setMargins(dp(2),dp(2),dp(2),dp(2));
-            grid.addView(card, gp);
-            TextView glyph = text(GLYPHS[i], 28, WHITE, false);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(dp(20), 0, dp(18), 0);
+            card.setBackground(box(PANEL, 0, 18));
+            LinearLayout.LayoutParams row = new LinearLayout.LayoutParams(-1, dp(76));
+            row.bottomMargin = dp(10);
+            root.addView(card, row);
+            TextView glyph = heading(GLYPHS[i], 30, WHITE);
             glyph.setGravity(Gravity.CENTER);
-            card.addView(glyph);
-            TextView label = text(name, 11, WHITE, false);
-            label.setGravity(Gravity.CENTER);
-            card.addView(label);
-            card.setContentDescription(name);
+            card.addView(glyph, new LinearLayout.LayoutParams(dp(58), -2));
+            TextView label = heading(name.equals("Extract") ? "Extract Audio" : name, 23, WHITE);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            lp.leftMargin = dp(12);
+            card.addView(label, lp);
+            card.addView(text("›", 32, MUTED, false));
+            card.setContentDescription(label.getText().toString());
             card.setOnClickListener(v -> showTool(name));
         }
-        root.addView(text("LOCAL PROCESSING  ·  NO UPLOADS", 10, MUTED, true), full(20));
-        root.addView(text("Audio  /  Video  /  Images", 15, WHITE, false), full(8));
+        root.addView(heading("LOCAL  •  PRIVATE  •  OFFLINE", 13, MUTED), full(12));
     }
 
     private void showTool(String name) {
         tool = name; selected.clear();
-        formatSpinner = null; startField = null; endField = null; widthField = null;
+        formatSpinner = null; formatHint = null; startField = null; endField = null; widthField = null;
         screen();
-        TextView back = text("‹  ALL TOOLS", 12, MUTED, true);
+        gap(22);
+        TextView back = heading("‹  ALL TOOLS", 15, MUTED);
         back.setOnClickListener(v -> showHome()); root.addView(back);
-        root.addView(text(name.toUpperCase(Locale.ROOT), 28, WHITE, true), full(26));
+        root.addView(heading((name.equals("Extract") ? "Extract Audio" : name).toUpperCase(Locale.ROOT), 34, WHITE), full(26));
         root.addView(text(description(name), 14, MUTED, false), full(6));
         gap(26);
-        TextView section = text("01  SOURCE FILE" + (name.equals("Merge") || name.equals("Batch") ? "S" : ""), 11, RED, true);
+        TextView section = heading("01  SOURCE FILE" + (name.equals("Merge") || name.equals("Batch") ? "S" : ""), 17, RED);
         root.addView(section);
         Button pick = button(name.equals("Merge") || name.equals("Batch") ? "+  SELECT FILES" : "+  SELECT FILE");
         pick.setOnClickListener(v -> pickFiles()); root.addView(pick, full(10));
         selectedLabel = text("No file selected", 13, MUTED, false);
         root.addView(selectedLabel, full(9));
         if (!name.equals("Metadata")) {
-            root.addView(text("02  OUTPUT", 11, RED, true), full(28));
+            root.addView(heading("02  OUTPUT", 17, RED), full(28));
             if (name.equals("Convert") || name.equals("Batch") || name.equals("Extract")) {
-                String[] formats = name.equals("Extract") ? new String[]{"mp3","flac","wav","m4a"} : new String[]{"mp4","webm","mp3","flac","wav","m4a","png","jpg","webp"};
+                formatHint = heading("SELECT A FILE TO SEE FORMATS", 14, MUTED);
+                root.addView(formatHint, full(10));
                 formatSpinner = new Spinner(this);
-                ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, formats);
-                formatSpinner.setAdapter(adapter);
                 formatSpinner.setBackground(box(PANEL, Color.rgb(68,68,68), 10));
+                formatSpinner.setVisibility(View.GONE);
                 root.addView(formatSpinner, full(10));
             }
             if (name.equals("Trim")) {
@@ -167,6 +172,8 @@ public class MainActivity extends Activity {
         }
         runButton = button(name.equals("Metadata") ? "READ METADATA" : "PROCESS FILE" + (name.equals("Batch") ? "S" : ""));
         runButton.setBackground(box(RED, 0, 12)); runButton.setTextColor(Color.BLACK);
+        runButton.setEnabled(false);
+        runButton.setAlpha(0.55f);
         runButton.setOnClickListener(v -> run()); root.addView(runButton, full(28));
         status = text("", 13, MUTED, false);
         status.setTextIsSelectable(true); root.addView(status, full(16));
@@ -209,6 +216,51 @@ public class MainActivity extends Activity {
             if (c != null && c.moveToFirst()) return c.getString(0);
         } catch (Exception ignored) {}
         return "media";
+    }
+    private MediaFormats.Kind kind(Uri uri) {
+        return MediaFormats.classify(fileName(uri), getContentResolver().getType(uri));
+    }
+    private String selectionError() {
+        if (selected.isEmpty()) return "Select a file first.";
+        ArrayList<MediaFormats.Kind> kinds = new ArrayList<>();
+        for (Uri uri : selected) kinds.add(kind(uri));
+        MediaFormats.Kind first = kinds.get(0);
+        if (first == MediaFormats.Kind.UNKNOWN) return "This file type is not supported.";
+        if ((tool.equals("Merge") || tool.equals("Batch")) && !MediaFormats.sameKind(kinds))
+            return "Select files of the same media type.";
+        if (tool.equals("Merge") && selected.size() < 2) return "Select at least two files.";
+        if (tool.equals("Merge") && first == MediaFormats.Kind.IMAGE) return "Merge supports audio or video files.";
+        if (tool.equals("Extract") && first != MediaFormats.Kind.VIDEO) return "Select a video to extract audio.";
+        if ((tool.equals("Resize") || tool.equals("Remove EXIF")) && first != MediaFormats.Kind.IMAGE)
+            return "Select an image file.";
+        if (tool.equals("Trim") && first == MediaFormats.Kind.IMAGE) return "Trim supports audio or video files.";
+        return null;
+    }
+    private void updateSelectedFiles() {
+        if (selected.isEmpty()) { selectedLabel.setText("No file selected"); runButton.setEnabled(false); return; }
+        StringBuilder label = new StringBuilder();
+        for (Uri uri : selected) {
+            if (label.length() > 0) label.append("\n");
+            label.append("•  ").append(fileName(uri));
+        }
+        selectedLabel.setText(label.toString());
+        String error = selectionError();
+        runButton.setEnabled(error == null);
+        runButton.setAlpha(error == null ? 1f : 0.55f);
+        status.setText(error == null ? "Ready to process on this device." : error);
+        if (formatSpinner != null) {
+            if (error == null) {
+                MediaFormats.Kind source = kind(selected.get(0));
+                List<String> formats = tool.equals("Extract") ? MediaFormats.outputs(MediaFormats.Kind.AUDIO) : MediaFormats.outputs(source);
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, formats);
+                formatSpinner.setAdapter(adapter);
+                formatSpinner.setVisibility(View.VISIBLE);
+                formatHint.setText((tool.equals("Extract") ? "AUDIO" : source.name()) + "  ·  CHOOSE OUTPUT FORMAT");
+            } else {
+                formatSpinner.setVisibility(View.GONE);
+                formatHint.setText("SELECT COMPATIBLE FILES");
+            }
+        }
     }
     private int number(EditText e) {
         try { return Integer.parseInt(e.getText().toString()); }
@@ -289,9 +341,7 @@ public class MainActivity extends Activity {
             selected.clear();
             if (data.getClipData() != null) for (int i = 0; i < data.getClipData().getItemCount(); i++) selected.add(data.getClipData().getItemAt(i).getUri());
             else if (data.getData() != null) selected.add(data.getData());
-            StringBuilder label = new StringBuilder();
-            for (Uri uri : selected) { if (label.length() > 0) label.append("\n"); label.append("•  ").append(fileName(uri)); }
-            selectedLabel.setText(label.toString());
+            updateSelectedFiles();
         } else if (requestCode == SAVE && pendingFile != null) {
             try { copyToUri(pendingFile, data.getData()); status.setText("Saved successfully."); Toast.makeText(this, "File saved", Toast.LENGTH_SHORT).show(); }
             catch (Exception ex) { status.setText("Save failed: " + ex.getMessage()); }

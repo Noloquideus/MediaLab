@@ -12,6 +12,12 @@ public final class MediaCommands {
         if (operation.equals("Merge") && inputs.size() < 2) throw new IllegalArgumentException("Choose at least two files");
         if (operation.equals("Trim") && end <= start) throw new IllegalArgumentException("End must be after start");
         if (operation.equals("Resize") && width < 16) throw new IllegalArgumentException("Width must be at least 16");
+        if (operation.equals("Convert") || operation.equals("Batch")) {
+            MediaFormats.Kind source = MediaFormats.classify(inputs.get(0), null);
+            MediaFormats.Kind target = MediaFormats.classify(output, null);
+            if (source != MediaFormats.Kind.UNKNOWN && target != source)
+                throw new IllegalArgumentException("Output format must match input media type");
+        }
         ArrayList<String> a = new ArrayList<>();
         a.add("-y");
         if (operation.equals("Trim")) { a.add("-ss"); a.add(String.valueOf(start)); }
@@ -43,7 +49,9 @@ public final class MediaCommands {
                 if (!isImage(ext)) { a.add("-c"); a.add("copy"); }
                 break;
             case "Convert": case "Batch": case "Trim":
-                codecs(a, ext); break;
+                codecs(a, ext);
+                if (isImage(ext)) { a.add("-frames:v"); a.add("1"); }
+                break;
             default: throw new IllegalArgumentException("Unsupported operation: " + operation);
         }
         a.add(output);
@@ -54,15 +62,18 @@ public final class MediaCommands {
         int dot = path.lastIndexOf('.');
         return dot < 0 ? "" : path.substring(dot + 1).toLowerCase(Locale.ROOT);
     }
-    static boolean isImage(String ext) { return List.of("png", "jpg", "jpeg", "webp").contains(ext); }
-    static boolean isAudio(String ext) { return List.of("mp3", "flac", "wav", "ogg", "m4a").contains(ext); }
+    static boolean isImage(String ext) { return MediaFormats.classify("file." + ext, null) == MediaFormats.Kind.IMAGE; }
+    static boolean isAudio(String ext) { return MediaFormats.classify("file." + ext, null) == MediaFormats.Kind.AUDIO; }
     private static void codecs(List<String> a, String ext) {
         switch (ext) {
-            case "mp4": a.add("-c:v"); a.add("libx264"); a.add("-preset"); a.add("ultrafast"); a.add("-c:a"); a.add("aac"); break;
+            case "mp4": case "mkv": case "mov": a.add("-c:v"); a.add("libx264"); a.add("-preset"); a.add("ultrafast"); a.add("-c:a"); a.add("aac"); break;
             case "webm": a.add("-c:v"); a.add("libvpx-vp9"); a.add("-c:a"); a.add("libopus"); break;
+            case "avi": a.add("-c:v"); a.add("mpeg4"); a.add("-c:a"); a.add("libmp3lame"); break;
             case "mp3": a.add("-c:a"); a.add("libmp3lame"); break;
             case "m4a": a.add("-c:a"); a.add("aac"); break;
             case "ogg": a.add("-c:a"); a.add("libvorbis"); break;
+            case "opus": a.add("-c:a"); a.add("libopus"); break;
+            case "aac": a.add("-c:a"); a.add("aac"); break;
             default: break;
         }
     }

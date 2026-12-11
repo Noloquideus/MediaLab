@@ -27,4 +27,12 @@ public class MediaCommandsTest {
         List<String> args = MediaCommands.build("Resize", List.of("in.png"), "out.png", "", 0, 0, 900);
         assertTrue(args.contains("scale=900:-2"));
     }
+    @Test public void conversionRejectsCrossMediaOutput() {
+        try { MediaCommands.build("Convert", List.of("song.flac"), "out.mp4", "mp4", 0, 0, 0); fail("Expected error"); }
+        catch (IllegalArgumentException expected) { assertTrue(expected.getMessage().contains("media type")); }
+    }
+    @Test public void opusAndAviUseCompatibleCodecs() {
+        assertTrue(MediaCommands.build("Convert", List.of("in.wav"), "out.opus", "opus", 0, 0, 0).contains("libopus"));
+        assertTrue(MediaCommands.build("Convert", List.of("in.mp4"), "out.avi", "avi", 0, 0, 0).contains("mpeg4"));
+    }
 }
