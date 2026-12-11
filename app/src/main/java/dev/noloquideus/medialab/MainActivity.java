@@ -136,7 +136,9 @@ public class MainActivity extends Activity {
     }
 
     private void showTool(String name) {
-        tool = name; selected.clear(); screen();
+        tool = name; selected.clear();
+        formatSpinner = null; startField = null; endField = null; widthField = null;
+        screen();
         TextView back = text("‹  ALL TOOLS", 12, MUTED, true);
         back.setOnClickListener(v -> showHome()); root.addView(back);
         root.addView(text(name.toUpperCase(Locale.ROOT), 28, WHITE, true), full(26));
